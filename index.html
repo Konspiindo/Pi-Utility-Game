@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pi Utility Game</title>
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<style>
+body{font-family:Arial;background:#5b2d8e;color:white;text-align:center;padding:20px;margin:0}
+.card{background:white;color:#333;border-radius:20px;padding:20px;max-width:400px;margin:auto}
+button{background:#5b2d8e;color:white;border:none;padding:15px;border-radius:50px;font-size:16px;width:100%;margin:8px 0}
+#coin{font-size:80px;cursor:pointer}
+.score{font-size:32px;font-weight:bold;color:#5b2d8e}
+</style>
+</head>
+<body>
+<div class="card">
+<h2>π Pi Utility Game</h2>
+<p id="user">Login Pi dulu yuk</p>
+<div id="coin" onclick="tapCoin()">🟣</div>
+<div class="score"><span id="score">0</span> Poin</div>
+<p>Energi: <span id="energy">100</span>/100 | Level: <span id="level">1</span></p>
+<button onclick="loginPi()">1. Login dengan Pi</button>
+<button onclick="upgrade()">2. Upgrade Tap (50 Poin)</button>
+<button onclick="quiz()">3. Quiz Utilitas (+20 Poin)</button>
+<button onclick="bayarPi()">4. Beli Energi 0.01 Pi</button>
+<button onclick="claim()">5. Claim Reward Harian</button>
+</div>
+<script>
+Pi.init({ version: "2.0", sandbox: true });
+let score=parseInt(localStorage.getItem('score')||0), energy=100, tapPower=1, userPi=null;
+const BACKEND_URL="https://pi-utility-game.onrender.com";
+function updateUI(){document.getElementById('score').innerText=score;document.getElementById('energy').innerText=energy;document.getElementById('level').innerText=Math.floor(score/500)+1;localStorage.setItem('score',score)}
+updateUI();
+async function loginPi(){try{const auth=await Pi.authenticate(['username','payments'],async(p)=>{await fetch(BACKEND_URL+'/api/incomplete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({payment:p})})});userPi=auth.user;document.getElementById('user').innerText="Halo, "+auth.user.username+" 👋"}catch(e){alert("Buka di Pi Browser ya!")}}
+function tapCoin(){if(energy<=0)return alert("Energi habis!");score+=tapPower;energy--;updateUI();if(navigator.vibrate)navigator.vibrate(20)}
+setInterval(()=>{if(energy<100){energy++;updateUI()}},3000);
+function upgrade(){if(score<50)return alert("Poin kurang");score-=50;tapPower++;updateUI();alert("Tap jadi +"+tapPower)}
+function quiz(){let j=prompt("Pi Network didirikan tahun?\nA. 2019\nB. 2020\nC. 2021");if(j&&j.toUpperCase()=='A'){score+=20;updateUI();alert("Benar! +20")}else alert("Salah, A. 2019")}
+async function bayarPi(){if(!userPi)return alert("Login dulu");await Pi.createPayment({amount:0.01,memo:"Beli Energi",metadata:{product:"energy"}},{onReadyForServerApproval:async(id)=>{await fetch(BACKEND_URL+'/api/approve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paymentId:id})})},onReadyForServerCompletion:async(id,txid)=>{await fetch(BACKEND_URL+'/api/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paymentId:id,txid})});energy=100;updateUI();alert("Berhasil! Energi penuh")},onCancel:()=>alert("Dibatalkan"),onError:(e)=>alert(e)})}
+function claim(){let t=new Date().toDateString();if(localStorage.getItem('claim')==t)return alert("Sudah claim hari ini");score+=100;localStorage.setItem('claim',t);updateUI();alert("+100 Poin")}
+</script>
+</body>
+</html>
