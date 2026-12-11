@@ -13,7 +13,9 @@ const headers = { Authorization: `Key ${PI_API_KEY}` };
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
-
+app.get('/validation-key.txt', (req, res) => {
+  res.sendFile(path.join(__dirname, 'validation-key.txt'));
+});
 app.post('/api/approve', async (req, res) => {
   try {
     const { paymentId } = req.body;
