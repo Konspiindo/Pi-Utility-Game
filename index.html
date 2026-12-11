@@ -29,7 +29,7 @@ button{background:#5b2d8e;color:white;border:none;padding:15px;border-radius:50p
 <script>
 Pi.init({ version: "2.0", sandbox: true });
 let score=parseInt(localStorage.getItem('score')||0), energy=100, tapPower=1, userPi=null;
-const BACKEND_URL="https://pi-utility-game.onrender.com";
+const BACKEND_URL="";
 function updateUI(){document.getElementById('score').innerText=score;document.getElementById('energy').innerText=energy;document.getElementById('level').innerText=Math.floor(score/500)+1;localStorage.setItem('score',score)}
 updateUI();
 async function loginPi(){try{const auth=await Pi.authenticate(['username','payments'],async(p)=>{await fetch(BACKEND_URL+'/api/incomplete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({payment:p})})});userPi=auth.user;document.getElementById('user').innerText="Halo, "+auth.user.username+" 👋"}catch(e){alert("Buka di Pi Browser ya!")}}
