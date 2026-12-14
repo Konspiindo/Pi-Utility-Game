@@ -146,7 +146,7 @@ const kuis = [
  {q:'Pi Day diperingati tanggal?', o:['14 Maret','22 Juli','1 Januari'], a:0},
  {q:'Warna lampu lalu lintas untuk jalan?', o:['Merah','Kuning','Hijau'], a:2}
 ];
-let qi = Math.floor(Math.random()*kuis.length);
+let qi = Math.floor(Date.now()/86400000)%kuis.length;
 
 function save(){localStorage.setItem('ap_score',score);localStorage.setItem('ap_perTap',perTap);localStorage.setItem('ap_posts',JSON.stringify(posts));localStorage.setItem('ap_barter',JSON.stringify(barters));}
 function go(id,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById('p-'+id).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');window.scrollTo(0,0);}
@@ -169,12 +169,17 @@ function render(){
  document.getElementById('shop').innerHTML = barang.map((b,i)=>
   `<div class="card item"><div>${b.nama}<br><span class="price">${b.harga} Pi</span></div><button class="gold" onclick="beli(${i})">Beli</button></div>`).join('');
  let k=kuis[qi];
- document.getElementById('quizQ').textContent=k.q;
- document.getElementById('quizOpts').innerHTML=k.o.map((o,i)=>`<button onclick="jawab(${i})">${o}</button>`).join('');
- save();
+ let k=kuis[qi];
+if(localStorage.getItem('ap_kuis')===new Date().toDateString()){
+  document.getElementById('quizQ').textContent='Sudah dikerjakan hari ini. Kuis baru besok ya.';
+  document.getElementById('quizOpts').innerHTML='';
+}else{
+  document.getElementById('quizQ').textContent=k.q;
+  document.getElementById('quizOpts').innerHTML=k.o.map((o,i)=>'<button onclick="jawab('+i+')">'+o+'</button>').join('');
+ }
 }
 function buatPost(){let t=document.getElementById('postText').value.trim();if(!t)return alert('Tulis dulu postingannya');posts.unshift({who:username,text:t,likes:0,t:Date.now()});document.getElementById('postText').value='';render();}
-function likePost(i){posts[i].likes++;render();}
+function jawab(i){let hari=new Date().toDateString();if(localStorage.getItem('ap_kuis')===hari)return alert('Kuis hari ini sudah dikerjakan. Kembali besok ya.');localStorage.setItem('ap_kuis',hari);if(i===kuis[qi].a){score+=25;alert('Benar! +25 koin');}else alert('Salah. Kuis baru besok.');render();}
 function buatBarter(){let p=document.getElementById('barterPunya').value.trim(),c=document.getElementById('barterCari').value.trim();if(!p||!c)return alert('Isi dua-duanya');barters.unshift({who:username,punya:p,cari:c});render();alert('Tawaran barter terpasang!');}
 function tapCoin(){if(energy<=0)return alert('Energi habis! Beli energi atau tunggu, energi pulih 1 per 3 detik.');energy--;score+=perTap;render();}
 function upgrade(){let biaya=50*perTap;if(score<biaya)return alert('Koin kurang, butuh '+biaya);score-=biaya;perTap++;render();alert('Upgrade! Sekarang +'+perTap+' per tap');}
