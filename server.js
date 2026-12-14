@@ -49,6 +49,32 @@ app.post('/api/incomplete', async (req, res) => {
     res.json({ success: true });
   }
 });
+// --- Marketplace: uji koneksi Supabase (Testnet saja) ---
+app.get('/api/market/health', async (req, res) => {
+  const host = req.headers.host || '';
+  if (!host.startsWith('tap-tap-tap-test') && !host.startsWith('localhost')) {
+    return res.status(404).json({ error: 'Not found' });
+  }
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key) {
+    return res.status(500).json({ ok: false, env: { url: !!url, key: !!key } });
+  }
+  try {
+    const r = await axios.get(url + '/rest/v1/', {
+      headers: { apikey: key },
+      timeout: 10000
+    });
+    const tables = Object.keys(r.data.paths || {})
+      .map(p => p.replace('/', ''))
+      .filter(t => t && !t.startsWith('rpc/'))
+      .sort();
+    res.json({ ok: true, host, tableCount: tables.length, tables });
+  } catch (e) {
+    console.log('market health gagal:', e.response?.status, e.response?.data || e.message);
+    res.status(502).json({ ok: false, status: e.response?.status || null });
+  }
+});
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log('Server jalan di port ' + PORT));
