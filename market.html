@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marketplace Testnet</title>
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<style>
+body{font-family:sans-serif;background:#1a1033;color:#fff;margin:0;padding:24px;text-align:center}
+h1{font-size:22px}
+button{background:#f5b301;color:#1a1033;border:0;border-radius:12px;padding:16px 28px;font-size:17px;font-weight:bold}
+#status{margin-top:20px;font-size:15px;line-height:1.6;word-break:break-word}
+.kecil{color:#b9a8e8;font-size:13px}
+</style>
+</head>
+<body>
+<h1>Marketplace AntarPenumpang</h1>
+<p class="kecil">Halaman uji login, Testnet saja</p>
+<button id="btn" onclick="login()">Login Pi</button>
+<div id="status">Belum login.</div>
+<script>
+try { Pi.init({version:"2.0", sandbox:true}); } catch(e) {}
+function onIncomplete(payment) {}
+function tampil(t) { document.getElementById('status').innerHTML = t; }
+async function login() {
+  tampil('Meminta login ke Pi...');
+  try {
+    const auth = await Pi.authenticate(['username'], onIncomplete);
+    tampil('Pi mengenali @' + auth.user.username + '. Memverifikasi ke server...');
+    const r = await fetch('/api/market/auth', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({accessToken: auth.accessToken})
+    });
+    const d = await r.json();
+    if (d.ok) {
+      localStorage.setItem('market_token', d.token);
+      tampil('Login terverifikasi server.<br>Halo @' + d.user.username +
+        '<br>Role: ' + d.user.role +
+        '<br><span class="kecil">ID database: ' + d.user.id + '</span>');
+    } else {
+      tampil('Server menolak: ' + JSON.stringify(d));
+    }
+  } catch(e) {
+    tampil('Gagal: ' + (e.message || e) + '<br>Pastikan dibuka dari Pi Browser.');
+  }
+}
+</script>
+</body>
+</html>
