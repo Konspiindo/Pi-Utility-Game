@@ -5,6 +5,7 @@
     { "src": "index.html", "use": "@vercel/static" },
     { "src": "privacy.html", "use": "@vercel/static" },
     { "src": "terms.html", "use": "@vercel/static" },
+    { "src": "market.html", "use": "@vercel/static" },
     { "src": "validation-key.txt", "use": "@vercel/static" }
   ],
   "routes": [
