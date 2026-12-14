@@ -2,43 +2,217 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pi Utility Game</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>AntarPenumpang - Social Chain</title>
 <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <style>
-body{font-family:Arial;background:#5b2d8e;color:white;text-align:center;padding:20px;margin:0}
-.card{background:white;color:#333;border-radius:20px;padding:20px;max-width:400px;margin:auto}
-button{background:#5b2d8e;color:white;border:none;padding:15px;border-radius:50px;font-size:16px;width:100%;margin:8px 0}
-#coin{font-size:80px;cursor:pointer}
-.score{font-size:32px;font-weight:bold;color:#5b2d8e}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,sans-serif}
+body{background:#0f0a1e;color:#fff;padding-bottom:70px}
+header{background:#5b2ea6;padding:14px;text-align:center;position:sticky;top:0;z-index:5}
+header h1{font-size:19px}
+#userInfo{font-size:13px;opacity:.9;margin-top:3px}
+.page{display:none;padding:14px;max-width:520px;margin:auto}
+.page.active{display:block}
+.card{background:#1d1433;border:1px solid #3a2766;border-radius:14px;padding:14px;margin-bottom:12px}
+textarea,input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #3a2766;background:#120b26;color:#fff;margin:6px 0;font-size:15px}
+button{background:#7c3aed;color:#fff;border:0;padding:11px 16px;border-radius:10px;font-size:15px;cursor:pointer}
+button:active{transform:scale(.97)}
+button.gold{background:#f5a623;color:#221100;font-weight:bold}
+.post .who{font-weight:bold;color:#c4b5fd}
+.post .time{font-size:12px;opacity:.6}
+.post p{margin:7px 0;line-height:1.45;white-space:pre-wrap}
+.like{background:none;padding:4px 8px;font-size:14px}
+#coinBtn{width:190px;height:190px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffd97a,#f5a623 60%,#c77d0a);color:#5a3800;font-size:24px;font-weight:bold;display:block;margin:18px auto;border:6px solid #ffe1a0}
+.big{text-align:center;font-size:30px;font-weight:bold}
+.center{text-align:center}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.bar{height:12px;background:#2a1b4d;border-radius:8px;overflow:hidden;margin:8px 0}
+.bar div{height:100%;background:#f5a623;transition:width .2s}
+nav{position:fixed;bottom:0;left:0;right:0;background:#170f2e;display:flex;border-top:1px solid #3a2766;z-index:5}
+nav button{flex:1;background:none;border-radius:0;padding:9px 0;font-size:12px;color:#b9a8e8}
+nav button.on{color:#fff;background:#2a1b4d}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.price{color:#ffd97a;font-weight:bold}
+small{opacity:.75;line-height:1.4}
 </style>
 </head>
 <body>
+<header>
+<h1>🚕 AntarPenumpang</h1>
+<div id="userInfo">Belum login Pi</div>
+</header>
+
+<!-- BERANDA -->
+<section id="p-beranda" class="page active">
 <div class="card">
-<h2>π Pi Utility Game</h2>
-<p id="user">Login Pi dulu yuk</p>
-<div id="coin" onclick="tapCoin()">🟣</div>
-<div class="score"><span id="score">0</span> Poin</div>
-<p>Energi: <span id="energy">100</span>/100 | Level: <span id="level">1</span></p>
-<button onclick="loginPi()">1. Login dengan Pi</button>
-<button onclick="upgrade()">2. Upgrade Tap (50 Poin)</button>
-<button onclick="quiz()">3. Quiz Utilitas (+20 Poin)</button>
-<button onclick="bayarPi()">4. Beli Energi 0.01 Pi</button>
-<button onclick="claim()">5. Claim Reward Harian</button>
+<b>Buat postingan</b>
+<textarea id="postText" rows="3" placeholder="Tulis sesuatu, tawarkan tumpangan, atau jual barang..."></textarea>
+<button onclick="buatPost()">Posting</button>
 </div>
+<div id="feed"></div>
+</section>
+
+<!-- GAME -->
+<section id="p-game" class="page">
+<div class="card center">
+<div class="big">🪙 <span id="score">0</span></div>
+<small>Per tap: +<span id="perTap">1</span> koin</small>
+<button id="coinBtn" onclick="tapCoin()">TAP!</button>
+<div>⚡ Energi: <b id="energy">100</b>/100</div>
+<div class="bar"><div id="energyBar" style="width:100%"></div></div>
+<div class="row">
+<button onclick="upgrade()">⬆️ Upgrade Tap (50 🪙)</button>
+<button class="gold" onclick="beliEnergi()">⚡ Beli Energi 0.01 Pi</button>
+</div>
+<div class="row">
+<button onclick="claim()">🎁 Claim Harian +100</button>
+<button onclick="shareScore()">📣 Posting Skor ke Beranda</button>
+</div>
+</div>
+<div class="card">
+<b>🧠 Kuis Utilitas</b>
+<p id="quizQ" style="margin:8px 0"></p>
+<div id="quizOpts" class="row"></div>
+<small>Jawaban benar +25 koin</small>
+</div>
+</section>
+
+<!-- TOKO -->
+<section id="p-toko" class="page">
+<div class="card"><b>🛒 Toko</b><br><small>Bayar pakai Pi Testnet. Barang contoh, nanti diganti katalog aslimu.</small></div>
+<div id="shop"></div>
+</section>
+
+<!-- BARTER -->
+<section id="p-barter" class="page">
+<div class="card">
+<b>🔄 Tawarkan Barter</b>
+<input id="barterPunya" placeholder="Saya punya: contoh beras 5kg">
+<input id="barterCari" placeholder="Saya cari: contoh jasa antar ke Dago">
+<button onclick="buatBarter()">Pasang Tawaran</button>
+</div>
+<div id="barterList"></div>
+</section>
+
+<!-- PROFIL -->
+<section id="p-profil" class="page">
+<div class="card center">
+<div style="font-size:52px">👤</div>
+<h2 id="profName">Tamu</h2>
+<p>🪙 <span id="profScore">0</span> koin &nbsp;•&nbsp; ⬆️ Level tap <span id="profLevel">1</span></p>
+<div class="row"><button class="gold" onclick="loginPi()">Login dengan Pi</button></div>
+<small>Login hanya jalan di dalam Pi Browser. Di browser biasa, game dan sosmed tetap bisa dicoba.</small>
+</div>
+<div class="card">
+<b>Tentang</b><br>
+<small>AntarPenumpang Social Chain: sosmed, game tap, toko, dan barter dalam satu aplikasi Pi. Skor dan postingan saat ini tersimpan di HP masing-masing, database bersama menyusul.</small>
+<div class="row">
+<button onclick="location.href='/privacy.html'">Privacy</button>
+<button onclick="location.href='/terms.html'">Terms</button>
+</div>
+</div>
+</section>
+
+<nav>
+<button class="on" onclick="go('beranda',this)">🏠<br>Beranda</button>
+<button onclick="go('game',this)">🎮<br>Game</button>
+<button onclick="go('toko',this)">🛒<br>Toko</button>
+<button onclick="go('barter',this)">🔄<br>Barter</button>
+<button onclick="go('profil',this)">👤<br>Profil</button>
+</nav>
+
 <script>
-Pi.init({ version: "2.0", sandbox: true });
-let score=parseInt(localStorage.getItem('score')||0), energy=100, tapPower=1, userPi=null;
-const BACKEND_URL="";
-function updateUI(){document.getElementById('score').innerText=score;document.getElementById('energy').innerText=energy;document.getElementById('level').innerText=Math.floor(score/500)+1;localStorage.setItem('score',score)}
-updateUI();
-async function loginPi(){try{const auth=await Pi.authenticate(['username','payments'],async(p)=>{await fetch(BACKEND_URL+'/api/incomplete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({payment:p})})});userPi=auth.user;document.getElementById('user').innerText="Halo, "+auth.user.username+" 👋"}catch(e){alert("Buka di Pi Browser ya!")}}
-function tapCoin(){if(energy<=0)return alert("Energi habis!");score+=tapPower;energy--;updateUI();if(navigator.vibrate)navigator.vibrate(20)}
-setInterval(()=>{if(energy<100){energy++;updateUI()}},3000);
-function upgrade(){if(score<50)return alert("Poin kurang");score-=50;tapPower++;updateUI();alert("Tap jadi +"+tapPower)}
-function quiz(){let j=prompt("Pi Network didirikan tahun?\nA. 2019\nB. 2020\nC. 2021");if(j&&j.toUpperCase()=='A'){score+=20;updateUI();alert("Benar! +20")}else alert("Salah, A. 2019")}
-async function bayarPi(){if(!userPi)return alert("Login dulu");await Pi.createPayment({amount:0.01,memo:"Beli Energi",metadata:{product:"energy"}},{onReadyForServerApproval:async(id)=>{await fetch(BACKEND_URL+'/api/approve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paymentId:id})})},onReadyForServerCompletion:async(id,txid)=>{await fetch(BACKEND_URL+'/api/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paymentId:id,txid})});energy=100;updateUI();alert("Berhasil! Energi penuh")},onCancel:()=>alert("Dibatalkan"),onError:(e)=>alert(e)})}
-function claim(){let t=new Date().toDateString();if(localStorage.getItem('claim')==t)return alert("Sudah claim hari ini");score+=100;localStorage.setItem('claim',t);updateUI();alert("+100 Poin")}
+const BACKEND_URL = window.location.origin;
+let username = localStorage.getItem('ap_user') || 'Tamu';
+let score = +localStorage.getItem('ap_score') || 0;
+let perTap = +localStorage.getItem('ap_perTap') || 1;
+let energy = 100;
+let posts = JSON.parse(localStorage.getItem('ap_posts') || 'null') || [
+ {who:'antarpenumpang', text:'Selamat datang di AntarPenumpang Social Chain! Posting, main tap coin, belanja, dan barter di sini. 🚕', likes:3, t:Date.now()-3600000},
+ {who:'konspiindo', text:'Butuh antar dari Bandung kota ke Dago besok pagi? DM saya, bayar Pi bisa. 🛵', likes:1, t:Date.now()-7200000}
+];
+let barters = JSON.parse(localStorage.getItem('ap_barter') || 'null') || [
+ {who:'warga_bandung', punya:'Telur ayam 1 kg', cari:'Beras 2 kg'},
+ {who:'driver_dago', punya:'Jasa antar 1x dalam kota', cari:'Kopi bubuk 250g'}
+];
+const barang = [
+ {nama:'⚡ Energi Penuh +100', harga:0.01, aksi:()=>{energy=100;render();}},
+ {nama:'🪙 Paket 500 Koin', harga:0.05, aksi:()=>{score+=500;render();}},
+ {nama:'🚕 Voucher Antar 1x (Testnet)', harga:0.1, aksi:()=>alert('Voucher tercatat! Tunjukkan ke driver.')}
+];
+const kuis = [
+ {q:'Berapa hasil 7 x 8?', o:['54','56','64'], a:1},
+ {q:'Ibu kota Jawa Barat?', o:['Bogor','Bandung','Bekasi'], a:1},
+ {q:'Pi Day diperingati tanggal?', o:['14 Maret','22 Juli','1 Januari'], a:0},
+ {q:'Warna lampu lalu lintas untuk jalan?', o:['Merah','Kuning','Hijau'], a:2}
+];
+let qi = Math.floor(Math.random()*kuis.length);
+
+function save(){localStorage.setItem('ap_score',score);localStorage.setItem('ap_perTap',perTap);localStorage.setItem('ap_posts',JSON.stringify(posts));localStorage.setItem('ap_barter',JSON.stringify(barters));}
+function go(id,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById('p-'+id).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));btn.classList.add('on');window.scrollTo(0,0);}
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function waktu(t){let m=Math.floor((Date.now()-t)/60000);return m<1?'baru saja':m<60?m+' mnt lalu':Math.floor(m/60)+' jam lalu';}
+
+function render(){
+ document.getElementById('score').textContent=score;
+ document.getElementById('perTap').textContent=perTap;
+ document.getElementById('energy').textContent=energy;
+ document.getElementById('energyBar').style.width=energy+'%';
+ document.getElementById('profScore').textContent=score;
+ document.getElementById('profLevel').textContent=perTap;
+ document.getElementById('profName').textContent=username;
+ document.getElementById('userInfo').textContent = username==='Tamu' ? 'Belum login Pi' : 'Halo, @'+username;
+ document.getElementById('feed').innerHTML = posts.map((p,i)=>
+  `<div class="card post"><span class="who">@${esc(p.who)}</span> <span class="time">• ${waktu(p.t)}</span><p>${esc(p.text)}</p><button class="like" onclick="likePost(${i})">❤️ ${p.likes}</button></div>`).join('');
+ document.getElementById('barterList').innerHTML = barters.map(b=>
+  `<div class="card"><span class="who" style="color:#c4b5fd;font-weight:bold">@${esc(b.who)}</span><p style="margin:6px 0">Punya: <b>${esc(b.punya)}</b><br>Cari: <b>${esc(b.cari)}</b></p></div>`).join('');
+ document.getElementById('shop').innerHTML = barang.map((b,i)=>
+  `<div class="card item"><div>${b.nama}<br><span class="price">${b.harga} Pi</span></div><button class="gold" onclick="beli(${i})">Beli</button></div>`).join('');
+ let k=kuis[qi];
+ document.getElementById('quizQ').textContent=k.q;
+ document.getElementById('quizOpts').innerHTML=k.o.map((o,i)=>`<button onclick="jawab(${i})">${o}</button>`).join('');
+ save();
+}
+function buatPost(){let t=document.getElementById('postText').value.trim();if(!t)return alert('Tulis dulu postingannya');posts.unshift({who:username,text:t,likes:0,t:Date.now()});document.getElementById('postText').value='';render();}
+function likePost(i){posts[i].likes++;render();}
+function buatBarter(){let p=document.getElementById('barterPunya').value.trim(),c=document.getElementById('barterCari').value.trim();if(!p||!c)return alert('Isi dua-duanya');barters.unshift({who:username,punya:p,cari:c});render();alert('Tawaran barter terpasang!');}
+function tapCoin(){if(energy<=0)return alert('Energi habis! Beli energi atau tunggu, energi pulih 1 per 3 detik.');energy--;score+=perTap;render();}
+function upgrade(){let biaya=50*perTap;if(score<biaya)return alert('Koin kurang, butuh '+biaya);score-=biaya;perTap++;render();alert('Upgrade! Sekarang +'+perTap+' per tap');}
+function claim(){let hari=new Date().toDateString();if(localStorage.getItem('ap_claim')===hari)return alert('Sudah claim hari ini, balik besok ya');localStorage.setItem('ap_claim',hari);score+=100;render();alert('+100 koin!');}
+function jawab(i){if(i===kuis[qi].a){score+=25;alert('Benar! +25 koin');}else alert('Salah, coba soal berikutnya');qi=(qi+1)%kuis.length;render();}
+function shareScore(){posts.unshift({who:username,text:'Skor tap coin saya sekarang '+score+' koin! 🪙 Ayo kejar di tab Game.',likes:0,t:Date.now()});render();alert('Skor terposting di Beranda');}
+setInterval(()=>{if(energy<100){energy++;render();}},3000);
+
+/* ===== PI SDK (dari kode asli kamu) ===== */
+try{ Pi.init({version:"2.0", sandbox:true}); }catch(e){}
+function onIncomplete(payment){
+ fetch(BACKEND_URL+'/api/incomplete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({payment})}).catch(()=>{});
+}
+async function loginPi(){
+ try{
+  const auth = await Pi.authenticate(['username','payments'], onIncomplete);
+  username = auth.user.username;
+  localStorage.setItem('ap_user',username);
+  render(); alert('Login berhasil, halo @'+username);
+ }catch(e){ alert('Login gagal. Pastikan dibuka dari Pi Browser.'); }
+}
+function bayarPi(amount, memo, metadata, onDone){
+ Pi.createPayment({amount, memo, metadata},{
+  onReadyForServerApproval: function(paymentId){
+   fetch(BACKEND_URL+'/api/approve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paymentId})});
+  },
+  onReadyForServerCompletion: function(paymentId, txid){
+   fetch(BACKEND_URL+'/api/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paymentId,txid})})
+    .then(()=>{onDone();alert('Pembayaran berhasil! 🎉');});
+  },
+  onCancel: function(){ alert('Pembayaran dibatalkan'); },
+  onError: function(e){ alert('Error pembayaran: '+(e.message||e)); }
+ });
+}
+function beliEnergi(){ bayarPi(0.01,'Beli Energi AntarPenumpang',{item:'energy'},()=>{energy=100;render();}); }
+function beli(i){ let b=barang[i]; bayarPi(b.harga,'Beli '+b.nama,{item:b.nama},b.aksi); }
+
+render();
 </script>
 </body>
-</html>
+  </html>
