@@ -100,6 +100,65 @@ app.get('/api/market/counts', async (req, res) => {
     res.status(502).json({ ok: false, status: e.response?.status || null });
   }
 });
+// --- Marketplace: login Pi terverifikasi (Testnet saja) ---
+const crypto = require('crypto');
+const sb = (method, path, body, extra) => axios({
+  method,
+  url: process.env.SUPABASE_URL + '/rest/v1/' + path,
+  data: body,
+  headers: Object.assign({
+    apikey: process.env.SUPABASE_SECRET_KEY,
+    'Content-Type': 'application/json'
+  }, extra || {}),
+  timeout: 10000
+});
+const pagarTestnet = (req, res) => {
+  const host = req.headers.host || '';
+  if (!host.startsWith('tap-tap-tap-test') && !host.startsWith('localhost')) {
+    res.status(404).json({ error: 'Not found' });
+    return false;
+  }
+  return true;
+};
+
+app.post('/api/market/auth', async (req, res) => {
+  if (!pagarTestnet(req, res)) return;
+  const accessToken = req.body && req.body.accessToken;
+  if (!accessToken) return res.status(400).json({ ok: false, error: 'accessToken kosong' });
+  try {
+    const me = await axios.get('https://api.minepi.com/v2/me', {
+      headers: { Authorization: 'Bearer ' + accessToken },
+      timeout: 10000
+    });
+    const piUid = String(me.data.uid);
+    const username = me.data.username;
+    const now = new Date().toISOString();
+    const ada = await sb('get', 'users?pi_uid=eq.' + encodeURIComponent(piUid) + '&select=*');
+    let user = ada.data[0];
+    if (user && user.is_blocked) return res.status(403).json({ ok: false, error: 'Akun diblokir' });
+    if (user) {
+      const upd = await sb('patch', 'users?id=eq.' + user.id,
+        { username, last_login_at: now, updated_at: now },
+        { Prefer: 'return=representation' });
+      user = upd.data[0];
+    } else {
+      const ins = await sb('post', 'users',
+        { pi_uid: piUid, username, last_login_at: now },
+        { Prefer: 'return=representation' });
+      user = ins.data[0];
+    }
+    const token = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    const expires = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString();
+    await sb('post', 'sessions', { user_id: user.id, token_hash: tokenHash, expires_at: expires });
+    res.json({ ok: true, token, user: { id: user.id, username: user.username, role: user.role } });
+  } catch (e) {
+    const status = e.response?.status || null;
+    console.log('market auth gagal:', status, e.response?.data || e.message);
+    if (status === 401) return res.status(401).json({ ok: false, error: 'Token Pi tidak sah' });
+    res.status(502).json({ ok: false, status });
+  }
+});
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log('Server jalan di port ' + PORT));
