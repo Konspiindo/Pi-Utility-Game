@@ -75,6 +75,31 @@ app.get('/api/market/health', async (req, res) => {
     res.status(502).json({ ok: false, status: e.response?.status || null });
   }
 });
+// --- Marketplace: hitungan data awal (Testnet saja) ---
+app.get('/api/market/counts', async (req, res) => {
+  const host = req.headers.host || '';
+  if (!host.startsWith('tap-tap-tap-test') && !host.startsWith('localhost')) {
+    return res.status(404).json({ error: 'Not found' });
+  }
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SECRET_KEY;
+  const hitung = async (tabel) => {
+    const r = await axios.head(url + '/rest/v1/' + tabel, {
+      headers: { apikey: key, Prefer: 'count=exact', Range: '0-0' },
+      timeout: 10000
+    });
+    return Number((r.headers['content-range'] || '').split('/')[1]);
+  };
+  try {
+    const [regions, categories, clusters] = await Promise.all([
+      hitung('regions'), hitung('categories'), hitung('clusters')
+    ]);
+    res.json({ ok: true, regions, categories, clusters });
+  } catch (e) {
+    console.log('market counts gagal:', e.response?.status, e.response?.data || e.message);
+    res.status(502).json({ ok: false, status: e.response?.status || null });
+  }
+});
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log('Server jalan di port ' + PORT));
