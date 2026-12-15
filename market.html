@@ -11,13 +11,33 @@ h1{font-size:22px}
 button{background:#f5b301;color:#1a1033;border:0;border-radius:12px;padding:16px 28px;font-size:17px;font-weight:bold}
 #status{margin-top:20px;font-size:15px;line-height:1.6;word-break:break-word}
 .kecil{color:#b9a8e8;font-size:13px}
+#formToko{display:none;margin-top:28px;text-align:left;max-width:420px;margin-left:auto;margin-right:auto}
+label{display:block;margin:14px 0 6px;font-size:14px;color:#d9cfff}
+input,textarea,select{width:100%;box-sizing:border-box;padding:13px;border-radius:10px;border:1px solid #4a3670;background:#241547;color:#fff;font-size:16px}
+#formToko button{width:100%;margin-top:20px}
 </style>
 </head>
 <body>
 <h1>Marketplace AntarPenumpang</h1>
-<p class="kecil">Halaman uji login, Testnet saja</p>
+<p class="kecil">Testnet saja</p>
 <button id="btn" onclick="login()">Login Pi</button>
 <div id="status">Belum login.</div>
+
+<div id="formToko">
+  <h2 style="font-size:18px;text-align:center">Daftar Toko</h2>
+  <label>Nama toko</label>
+  <input id="shopName" maxlength="60" placeholder="Contoh: Toko Berkah Depok">
+  <label>Deskripsi (boleh kosong)</label>
+  <textarea id="shopDesc" rows="3" maxlength="500" placeholder="Jual apa saja di tokomu?"></textarea>
+  <label>Wilayah toko</label>
+  <select id="shopRegion">
+    <option value="32.76" selected>Kota Depok</option>
+    <option value="31.71">Jakarta Selatan</option>
+    <option value="34.04">Kab. Sleman</option>
+  </select>
+  <button onclick="daftarToko()">Daftar Toko</button>
+</div>
+
 <script>
 try { Pi.init({version:"2.0", sandbox:true}); } catch(e) {}
 function onIncomplete(payment) {}
@@ -35,9 +55,8 @@ async function login() {
     const d = await r.json();
     if (d.ok) {
       localStorage.setItem('market_token', d.token);
-      tampil('Login terverifikasi server.<br>Halo @' + d.user.username +
-        '<br>Role: ' + d.user.role +
-        '<br><span class="kecil">ID database: ' + d.user.id + '</span>');
+      tampil('Login terverifikasi server.<br>Halo @' + d.user.username + '<br>Role: ' + d.user.role);
+      document.getElementById('formToko').style.display = 'block';
     } else {
       tampil('Server menolak: ' + JSON.stringify(d));
     }
@@ -45,6 +64,33 @@ async function login() {
     tampil('Gagal: ' + (e.message || e) + '<br>Pastikan dibuka dari Pi Browser.');
   }
 }
+async function daftarToko() {
+  const token = localStorage.getItem('market_token');
+  if (!token) { tampil('Login dulu.'); return; }
+  tampil('Mengirim pendaftaran toko...');
+  try {
+    const r = await fetch('/api/market/sellers', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + token},
+      body: JSON.stringify({
+        shop_name: document.getElementById('shopName').value,
+        description: document.getElementById('shopDesc').value,
+        region_code: document.getElementById('shopRegion').value
+      })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      tampil('Toko terdaftar: <b>' + d.seller.shop_name + '</b>' +
+        '<br>Status: ' + d.seller.status + ' (menunggu persetujuan)' +
+        '<br><span class="kecil">ID toko: ' + d.seller.id + '</span>');
+      document.getElementById('formToko').style.display = 'none';
+    } else {
+      tampil('Ditolak: ' + (d.error || JSON.stringify(d)));
+    }
+  } catch(e) {
+    tampil('Gagal: ' + (e.message || e));
+  }
+}
 </script>
 </body>
-</html>
+  </html>
