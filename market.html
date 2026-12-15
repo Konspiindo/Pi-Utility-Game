@@ -37,7 +37,20 @@ input,textarea,select{width:100%;box-sizing:border-box;padding:13px;border-radiu
   </select>
   <button onclick="daftarToko()">Daftar Toko</button>
 </div>
-
+<div id="formProduk" style="display:none">
+  <h3>Tambah Produk</h3>
+  <label>Nama produk</label>
+  <input id="prodTitle" placeholder="Minyak Goreng 1 Liter">
+  <label>Kategori</label>
+  <select id="prodCategory"></select>
+  <label>Deskripsi</label>
+  <input id="prodDesc" placeholder="Stok warung Mohon Seneng, COD area Depok">
+  <label>Harga (Pi)</label>
+  <input id="prodPrice" inputmode="decimal" placeholder="0.314">
+  <label>Stok</label>
+  <input id="prodStock" type="number" min="0" step="1" placeholder="10">
+  <button onclick="tambahProduk()">Simpan Produk</button>
+</div>
 <script>
 try { Pi.init({version:"2.0", sandbox:true}); } catch(e) {}
 function onIncomplete(payment) {}
