@@ -199,6 +199,138 @@ app.post('/api/market/sellers', async (req, res) => {
     console.log('market sellers gagal:', status, e.response?.data || e.message);
     res.status(502).json({ ok: false, error: 'Gagal membuat toko', status: status });
   }
+});// --- Marketplace: kategori barang ---
+app.get('/api/market/categories', async (req, res) => {
+  if (!jagaHostname(req, res)) return;
+  try {
+    const r = await sb('get', 'categories?type=eq.goods&is_active=eq.true&order=sort_order.asc&select=id,code,name');
+    res.json({ ok: true, categories: r.data });
+  } catch (e) {
+    const status = e.response?.status || null;
+    console.log('market categories gagal:', status, e.response?.data || e.message);
+    res.status(502).json({ ok: false, error: 'Gagal memuat kategori', status: status });
+  }
+});
+
+// --- Marketplace: tambah produk (goods) ---
+app.post('/api/market/listings', async (req, res) => {
+  if (!jagaHostname(req, res)) return;
+  const auth = req.headers.authorization || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  if (!token) return res.status(401).json({ ok: false, error: 'Belum login' });
+  const title = String((req.body && req.body.title) || '').trim();
+  const description = String((req.body && req.body.description) || '').trim();
+  const categoryCode = String((req.body && req.body.category_code) || '').trim();
+  const pricePi = Number(req.body && req.body.price_pi);
+  const stock = Number(req.body && req.body.stock);
+  if (title.length < 3 || title.length > 100) {
+    return res.status(400).json({ ok: false, error: 'Nama produk 3-100 karakter' });
+  }
+  if (!description || description.length > 1000) {
+    return res.status(400).json({ ok: false, error: 'Deskripsi wajib, maksimal 1000 karakter' });
+  }
+  if (!categoryCode) return res.status(400).json({ ok: false, error: 'Kategori wajib dipilih' });
+  if (!isFinite(pricePi) || pricePi <= 0) {
+    return res.status(400).json({ ok: false, error: 'Harga Pi harus lebih dari 0' });
+  }
+  if (!Number.isInteger(stock) || stock < 0) {
+    return res.status(400).json({ ok: false, error: 'Stok harus bilangan bulat 0 atau lebih' });
+  }
+  try {
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    const ses = await sb('get', 'sessions?token_hash=eq.' + tokenHash + '&select=*');
+    const s = ses.data[0];
+    if (!s || new Date(s.expires_at) < new Date()) {
+      return res.status(401).json({ ok: false, error: 'Sesi berakhir, login lagi' });
+    }
+    const usr = await sb('get', 'users?id=eq.' + s.user_id + '&select=*');
+    const user = usr.data[0];
+    if (!user) return res.status(404).json({ ok: false, error: 'User tidak ditemukan' });
+    if (user.is_blocked) return res.status(403).json({ ok: false, error: 'Akun diblokir' });
+    const sel = await sb('get', 'sellers?user_id=eq.' + user.id + '&select=*');
+    const seller = sel.data[0];
+    if (!seller) return res.status(403).json({ ok: false, error: 'Kamu belum punya toko' });
+    if (seller.status !== 'active') {
+      return res.status(403).json({ ok: false, error: 'Tokomu belum aktif, status: ' + seller.status });
+    }
+    const cat = await sb('get', 'categories?code=eq.' + encodeURIComponent(categoryCode) + '&type=eq.goods&is_active=eq.true&select=id,code,name');
+    const category = cat.data[0];
+    if (!category) return res.status(400).json({ ok: false, error: 'Kategori tidak ditemukan' });
+    const ins = await sb('post', 'listings',
+      { seller_id: seller.id, category_id: category.id, type: 'goods', title: title, description: description, price_pi: pricePi, stock: stock },
+      { Prefer: 'return=representation' });
+    res.json({ ok: true, listing: ins.data[0] });
+  } catch (e) {
+    const status = e.response?.status || null;
+    console.log('market listings gagal:', status, e.response?.data || e.message);
+    res.status(502).json({ ok: false, error: 'Gagal menambah produk', status: status });
+  }
+});// --- Marketplace: kategori barang ---
+app.get('/api/market/categories', async (req, res) => {
+  if (!jagaHostname(req, res)) return;
+  try {
+    const r = await sb('get', 'categories?type=eq.goods&is_active=eq.true&order=sort_order.asc&select=id,code,name');
+    res.json({ ok: true, categories: r.data });
+  } catch (e) {
+    const status = e.response?.status || null;
+    console.log('market categories gagal:', status, e.response?.data || e.message);
+    res.status(502).json({ ok: false, error: 'Gagal memuat kategori', status: status });
+  }
+});
+
+// --- Marketplace: tambah produk (goods) ---
+app.post('/api/market/listings', async (req, res) => {
+  if (!jagaHostname(req, res)) return;
+  const auth = req.headers.authorization || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  if (!token) return res.status(401).json({ ok: false, error: 'Belum login' });
+  const title = String((req.body && req.body.title) || '').trim();
+  const description = String((req.body && req.body.description) || '').trim();
+  const categoryCode = String((req.body && req.body.category_code) || '').trim();
+  const pricePi = Number(req.body && req.body.price_pi);
+  const stock = Number(req.body && req.body.stock);
+  if (title.length < 3 || title.length > 100) {
+    return res.status(400).json({ ok: false, error: 'Nama produk 3-100 karakter' });
+  }
+  if (!description || description.length > 1000) {
+    return res.status(400).json({ ok: false, error: 'Deskripsi wajib, maksimal 1000 karakter' });
+  }
+  if (!categoryCode) return res.status(400).json({ ok: false, error: 'Kategori wajib dipilih' });
+  if (!isFinite(pricePi) || pricePi <= 0) {
+    return res.status(400).json({ ok: false, error: 'Harga Pi harus lebih dari 0' });
+  }
+  if (!Number.isInteger(stock) || stock < 0) {
+    return res.status(400).json({ ok: false, error: 'Stok harus bilangan bulat 0 atau lebih' });
+  }
+  try {
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    const ses = await sb('get', 'sessions?token_hash=eq.' + tokenHash + '&select=*');
+    const s = ses.data[0];
+    if (!s || new Date(s.expires_at) < new Date()) {
+      return res.status(401).json({ ok: false, error: 'Sesi berakhir, login lagi' });
+    }
+    const usr = await sb('get', 'users?id=eq.' + s.user_id + '&select=*');
+    const user = usr.data[0];
+    if (!user) return res.status(404).json({ ok: false, error: 'User tidak ditemukan' });
+    if (user.is_blocked) return res.status(403).json({ ok: false, error: 'Akun diblokir' });
+    const sel = await sb('get', 'sellers?user_id=eq.' + user.id + '&select=*');
+    const seller = sel.data[0];
+    if (!seller) return res.status(403).json({ ok: false, error: 'Kamu belum punya toko' });
+    if (seller.status !== 'active') {
+      return res.status(403).json({ ok: false, error: 'Tokomu belum aktif, status: ' + seller.status });
+    }
+    const cat = await sb('get', 'categories?code=eq.' + encodeURIComponent(categoryCode) + '&type=eq.goods&is_active=eq.true&select=id,code,name');
+    const category = cat.data[0];
+    if (!category) return res.status(400).json({ ok: false, error: 'Kategori tidak ditemukan' });
+    const ins = await sb('post', 'listings',
+      { seller_id: seller.id, category_id: category.id, type: 'goods', title: title, description: description, price_pi: pricePi, stock: stock },
+      { Prefer: 'return=representation' });
+    res.json({ ok: true, listing: ins.data[0] });
+  } catch (e) {
+    const status = e.response?.status || null;
+    console.log('market listings gagal:', status, e.response?.data || e.message);
+    res.status(502).json({ ok: false, error: 'Gagal menambah produk', status: status });
+  }
 });
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log('Server jalan di port ' + PORT));
