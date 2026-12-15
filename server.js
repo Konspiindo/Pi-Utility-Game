@@ -159,7 +159,47 @@ app.post('/api/market/auth', async (req, res) => {
     res.status(502).json({ ok: false, status });
   }
 });
-
+// --- Marketplace: daftar toko (Testnet saja) ---
+app.post('/api/market/sellers', async (req, res) => {
+  if (!pagarTestnet(req, res)) return;
+  const auth = req.headers.authorization || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  if (!token) return res.status(401).json({ ok: false, error: 'Belum login' });
+  const shopName = String((req.body && req.body.shop_name) || '').trim();
+  const description = String((req.body && req.body.description) || '').trim();
+  const regionCode = String((req.body && req.body.region_code) || '').trim().toUpperCase();
+  if (shopName.length < 3 || shopName.length > 60) {
+    return res.status(400).json({ ok: false, error: 'Nama toko 3-60 karakter' });
+  }
+  if (!regionCode) return res.status(400).json({ ok: false, error: 'Wilayah wajib dipilih' });
+  if (description.length > 500) {
+    return res.status(400).json({ ok: false, error: 'Deskripsi maksimal 500 karakter' });
+  }
+  try {
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    const sesi = await sb('get', 'sessions?token_hash=eq.' + tokenHash + '&select=*');
+    const s = sesi.data[0];
+    if (!s || new Date(s.expires_at) < new Date()) {
+      return res.status(401).json({ ok: false, error: 'Sesi berakhir, login lagi' });
+    }
+    const usr = await sb('get', 'users?id=eq.' + s.user_id + '&select=*');
+    const user = usr.data[0];
+    if (!user) return res.status(401).json({ ok: false, error: 'User tidak ditemukan' });
+    if (user.is_blocked) return res.status(403).json({ ok: false, error: 'Akun diblokir' });
+    const lama = await sb('get', 'sellers?user_id=eq.' + user.id + '&select=*');
+    if (lama.data[0]) {
+      return res.status(409).json({ ok: false, error: 'Kamu sudah punya toko', seller: lama.data[0] });
+    }
+    const ins = await sb('post', 'sellers',
+      { user_id: user.id, shop_name: shopName, description: description, region_code: regionCode },
+      { Prefer: 'return=representation' });
+    res.json({ ok: true, seller: ins.data[0] });
+  } catch (e) {
+    const status = e.response?.status || null;
+    console.log('market sellers gagal:', status, e.response?.data || e.message);
+    res.status(502).json({ ok: false, error: 'Gagal membuat toko', status: status });
+  }
+});
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log('Server jalan di port ' + PORT));
 module.exports = app;
