@@ -70,7 +70,8 @@ async function login() {
       localStorage.setItem('market_token', d.token);
       tampil('Login terverifikasi server.<br>Halo @' + d.user.username + '<br>Role: ' + d.user.role);
       document.getElementById('formToko').style.display = 'block';
-    } else {
+    } else {document.getElementById('formProduk').style.display = 'block';
+muatKategori();
       tampil('Server menolak: ' + JSON.stringify(d));
     }
   } catch(e) {
@@ -103,7 +104,56 @@ async function daftarToko() {
   } catch(e) {
     tampil('Gagal: ' + (e.message || e));
   }
+}async function muatKategori() {
+  try {
+    const r = await fetch('/api/market/categories');
+    const d = await r.json();
+    if (!d.ok) { tampil('Gagal memuat kategori: ' + (d.error || '')); return; }
+    const sel = document.getElementById('prodCategory');
+    sel.innerHTML = '';
+    d.categories.forEach(function(c) {
+      const o = document.createElement('option');
+      o.value = c.code;
+      o.textContent = c.name;
+      if (c.code === 'kebutuhan-rumah') o.selected = true;
+      sel.appendChild(o);
+    });
+  } catch(e) { tampil('Gagal memuat kategori: ' + (e.message || e)); }
 }
+
+async function tambahProduk() {
+  const token = localStorage.getItem('market_token');
+  if (!token) { tampil('Login dulu.'); return; }
+  const harga = document.getElementById('prodPrice').value.replace(',', '.');
+  tampil('Menyimpan produk...');
+  try {
+    const r = await fetch('/api/market/listings', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'Authorization':'Bearer ' + token},
+      body: JSON.stringify({
+        title: document.getElementById('prodTitle').value,
+        category_code: document.getElementById('prodCategory').value,
+        description: document.getElementById('prodDesc').value,
+        price_pi: Number(harga),
+        stock: Number(document.getElementById('prodStock').value)
+      })
+    });
+    const d = await r.json();
+    if (d.ok) {
+      tampil('Produk tayang: <b>' + d.listing.title + '</b>' +
+        '<br>Harga: ' + d.listing.price_pi + ' Pi' +
+        '<br>Stok: ' + d.listing.stock +
+        '<br>Status: ' + d.listing.status +
+        '<br><span class="kecil">ID produk: ' + d.listing.id + '</span>' +
+        '<br>Isi produk berikutnya di formulir yang sama.');
+      document.getElementById('prodTitle').value = '';
+      document.getElementById('prodPrice').value = '';
+      document.getElementById('prodStock').value = '';
+    } else {
+      tampil('Ditolak: ' + (d.error || JSON.stringify(d)));
+    }
+  } catch(e) { tampil('Gagal: ' + (e.message || e)); }
+                       }
 </script>
 </body>
   </html>
