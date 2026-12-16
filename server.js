@@ -203,7 +203,12 @@ app.post('/api/market/sellers', async (req, res) => {
 app.get('/api/market/categories', async (req, res) => {
   if (!jagaHostname(req, res)) return;
   try {
-    const r = await sb('get', 'categories?type=eq.goods&is_active=eq.true&order=sort_order.asc&select=id,code,name');
+    let r;
+    try {
+      r = await sb('get', 'categories?type=eq.goods&is_active=eq.true&order=sort_order.asc');
+    } catch (e) {
+      r = await sb('get', 'categories?order=sort_order.asc');
+    }
     res.json({ ok: true, categories: r.data });
   } catch (e) {
     const status = e.response?.status || null;
