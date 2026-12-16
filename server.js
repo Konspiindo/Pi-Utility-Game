@@ -202,21 +202,28 @@ app.post('/api/market/sellers', async (req, res) => {
 });// --- Marketplace: kategori barang ---
 app.get('/api/market/categories', async (req, res) => {
   if (!jagaHostname(req, res)) return;
+
   try {
-    let r;
-    try {
-      r = await sb('get', 'categories?type=eq.goods&is_active=eq.true&order=sort_order.asc');
-    } catch (e) {
-      r = await sb('get', 'categories?order=sort_order.asc');
-    }
-    res.json({ ok: true, categories: r.data });
+    // 1. Ambil data dengan filter spesifik (hanya 'goods' dan 'is_active = true')
+    const r = await sb('get', 'categories?type=eq.goods&is_active=eq.true&order=sort_order.asc');
+    
+    // 2. Pastikan kembalian selalu berupa array (jika r.data kosong/null)
+    return res.json({ 
+      ok: true, 
+      categories: r.data || [] 
+    });
+
   } catch (e) {
-    const status = e.response?.status || null;
-    console.log('market categories gagal:', status, e.response?.data || e.message);
-    res.status(502).json({ ok: false, error: 'Gagal memuat kategori', status: status });
+    const status = e.response?.status || 500;
+    console.error('[GET /api/market/categories] Gagal:', status, e.response?.data || e.message);
+    
+    // 3. Gunakan status 500 (atau teruskan status error dari DB jika valid)
+    return res.status(status >= 400 && status < 600 ? status : 500).json({ 
+      ok: false, 
+      error: 'Gagal memuat kategori' 
+    });
   }
 });
-
 // --- Marketplace: tambah produk (goods) ---
 app.post('/api/market/listings', async (req, res) => {
   if (!jagaHostname(req, res)) return;
